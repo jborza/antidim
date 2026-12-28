@@ -18,3 +18,7 @@ The built-in sets come from community guides (`docs/set-sources.md`) and are not
 To check against your own, put an export (`.txt`) in `test/fixtures/` and run the tests.
 
 Effect formulas are from the game source (MIT, `LICENSE-GAME`).
+
+## GitHub Pages
+
+A push to `main` runs the tests, builds the page and deploys it (`.github/workflows/pages.yml`). Once, in the repository: Settings → Pages → Source → GitHub Actions.
