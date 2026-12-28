@@ -8,7 +8,6 @@ import { judge, compareHeading, goalWarnings } from './verdicts.js';
 // Reality is Y because R is Replication, as in the community guides.
 const SYMBOLS = { power: 'P', infinity: 'I', replication: 'R', time: 'T', dilation: 'D', effarig: 'E',
   reality: 'Y', cursed: 'C', companion: '♥' };
-const MARKS = { keep: 'K', sacrifice: 'S', yourCall: '?', unknown: '!' };
 const WORDS = { keep: 'Keep', sacrifice: 'Sacrifice', yourCall: 'Your call', unknown: 'No verdict' };
 
 const $ = id => document.getElementById(id);
@@ -65,7 +64,7 @@ function cell(glyph, verdict) {
       renderResults();
       document.querySelector('.cell.selected')?.focus();
     },
-  }, `${SYMBOLS[glyph.type] ?? '?'} ${verdict ? MARKS[verdict] : unknown ? '!' : ''}`, el('br'), String(glyph.level));
+  }, `${SYMBOLS[glyph.type] ?? '?'}${unknown ? ' !' : ''}`, el('br'), String(glyph.level));
 }
 
 function describe(glyph, heading) {
