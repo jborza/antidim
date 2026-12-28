@@ -5,8 +5,9 @@ import { mergeSets, availableSets } from './sets.js';
 import { loadEdits, saveEdits, exportEdits, importEdits } from './store.js';
 import { judge, compareHeading, goalWarnings } from './verdicts.js';
 
-const SYMBOLS = { power: 'Ω', infinity: '∞', replication: 'Ξ', time: 'Δ', dilation: 'Ψ', effarig: 'Ϙ',
-  reality: 'Ϟ', cursed: '⸸', companion: '♥' };
+// Reality is Y because R is Replication, as in the community guides.
+const SYMBOLS = { power: 'P', infinity: 'I', replication: 'R', time: 'T', dilation: 'D', effarig: 'E',
+  reality: 'Y', cursed: 'C', companion: '♥' };
 const MARKS = { keep: 'K', sacrifice: 'S', yourCall: '?', unknown: '!' };
 const WORDS = { keep: 'Keep', sacrifice: 'Sacrifice', yourCall: 'Your call', unknown: 'No verdict' };
 
