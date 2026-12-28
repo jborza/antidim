@@ -3,7 +3,8 @@ import { UNLOCKS } from './builtin-sets.js';
 
 const KEY = 'glyph-advisor-edits';
 export class EditsError extends Error {}
-export const EMPTY_EDITS = { version: 1, custom: [], disabled: [], overrides: {}, includeProtected: false };
+export const EMPTY_EDITS = { version: 1, custom: [], disabled: [], overrides: {}, includeProtected: false,
+  unlockedOnly: false };
 
 const isText = x => typeof x === 'string';
 const isObject = x => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -19,9 +20,11 @@ const isSet = s => isObject(s) && isText(s.id) && isText(s.name) && isText(s.not
 export function importEdits(text) {
   let e;
   try { e = JSON.parse(text); } catch { throw new EditsError('The file is not valid JSON.'); }
+  if (isObject(e)) e.unlockedOnly ??= false; // files saved before this switch existed
   const ok = isObject(e) && e.version === 1 && Array.isArray(e.custom) && e.custom.every(isSet)
     && Array.isArray(e.disabled) && e.disabled.every(isText) && isObject(e.overrides)
-    && Object.values(e.overrides).every(isSlots) && typeof e.includeProtected === 'boolean';
+    && Object.values(e.overrides).every(isSlots) && typeof e.includeProtected === 'boolean'
+    && typeof e.unlockedOnly === 'boolean';
   if (!ok) throw new EditsError('This is not a set file made by this page.');
   return e;
 }

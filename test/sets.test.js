@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILTIN_SETS, UNLOCKS } from '../src/builtin-sets.js';
-import { presetSets, mergeSets } from '../src/sets.js';
+import { presetSets, mergeSets, availableSets } from '../src/sets.js';
 import { loadEdits, saveEdits, exportEdits, importEdits, EMPTY_EDITS, EditsError } from '../src/store.js';
 import { TYPES, effectIdsFor } from '../src/effects.js';
 import { readState } from '../src/save.js';
@@ -62,4 +62,19 @@ test('import rejects bad files', () => {
   }
   assert.deepEqual(importEdits(exportEdits(EMPTY_EDITS)), EMPTY_EDITS);
   assert.equal(importEdits(custom({})).custom[0].id, 'c');
+});
+test('locked situations can be left out, and presets and own sets stay', () => {
+  const s = readState(makePlayer({ sets: [{ name: 'RM', glyphs: [glyph({ effects: 3 })] }] }));
+  const all = mergeSets(s, EMPTY_EDITS);
+  assert.equal(availableSets(all, s, false).length, all.length);
+  const shown = availableSets(all, s, true);
+  assert.ok(shown.length < all.length);
+  assert.ok(shown.every(x => x.unlock === null));
+  assert.ok(shown.some(x => x.status === 'preset'));
+});
+test('edits stored before the checkbox existed still load', () => {
+  const { unlockedOnly, ...old } = { ...EMPTY_EDITS, disabled: ['rm'] };
+  const loaded = loadEdits({ getItem: () => JSON.stringify(old) });
+  assert.deepEqual(loaded.disabled, ['rm']);
+  assert.equal(loaded.unlockedOnly, false);
 });

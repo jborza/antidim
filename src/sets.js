@@ -1,5 +1,5 @@
 import { effectsOf, isKnown } from './effects.js';
-import { BUILTIN_SETS } from './builtin-sets.js';
+import { BUILTIN_SETS, UNLOCKS } from './builtin-sets.js';
 
 // The id comes from the content, so a saved "disabled" or edit can never move to a different preset.
 const presetId = p => `preset-${JSON.stringify([p.name, p.glyphs.map(g => [g.type, g.effects, g.level, g.strength])])}`;
@@ -15,3 +15,6 @@ export const presetSets = state => state.presets.map((preset, i) => ({
 export const mergeSets = (state, edits) => [...BUILTIN_SETS, ...presetSets(state), ...edits.custom]
   .map(set => ({ ...set, slots: structuredClone(edits.overrides[set.id] ?? set.slots),
     enabled: set.enabled && !edits.disabled.includes(set.id) }));
+
+export const availableSets = (sets, state, unlockedOnly) =>
+  (unlockedOnly ? sets.filter(s => s.unlock === null || UNLOCKS[s.unlock].test(state)) : sets);

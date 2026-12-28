@@ -1,7 +1,7 @@
 import { TYPES, effectIdsFor, effectsOf, isKnown, describeEffect, rarity } from './effects.js';
 import { decodeSave, readState } from './save.js';
 import { UNLOCKS } from './builtin-sets.js';
-import { mergeSets } from './sets.js';
+import { mergeSets, availableSets } from './sets.js';
 import { loadEdits, saveEdits, exportEdits, importEdits } from './store.js';
 import { judge, compareHeading, goalWarnings } from './verdicts.js';
 
@@ -29,6 +29,8 @@ let selected = null;
 
 const blank = () => readState({});
 const sets = () => mergeSets(state ?? blank(), edits);
+// Without a save nothing is known to be unlocked, so nothing is hidden.
+const shownSets = () => availableSets(sets(), state, Boolean(state) && edits.unlockedOnly);
 const locked = set => set.unlock !== null && !UNLOCKS[set.unlock].test(state ?? blank());
 
 function changed() {
@@ -91,7 +93,7 @@ function renderDetail() {
 function renderResults() {
   $('results').hidden = !state;
   if (!state) return;
-  const labelled = sets().map(s => (locked(s) ? { ...s, name: `${s.name} (not unlocked yet)` } : s));
+  const labelled = shownSets().map(s => (locked(s) ? { ...s, name: `${s.name} (not unlocked yet)` } : s));
   result = judge(state, labelled, { includeProtected: edits.includeProtected });
   const verdictOf = g => result.verdicts.get(g.id).verdict;
   const unknown = state.inventory.filter(g => verdictOf(g) === 'unknown').length;
@@ -110,6 +112,7 @@ function renderResults() {
   $('how').textContent = state.mobile
     ? 'This is a mobile save. Sacrifice glyphs in the app, then export again to verify.' : WEB_HOW;
   $('protected').checked = edits.includeProtected;
+  $('unlockedOnly').checked = edits.unlockedOnly;
   const bySlot = new Map(state.inventory.map(g => [g.idx, g]));
   $('grid').replaceChildren(...Array.from({ length: 120 }, (_, i) => {
     const glyph = bySlot.get(i);
@@ -157,7 +160,7 @@ const slotText = slot => `${slot.count} × ${slot.type}`
 
 function renderSets() {
   const open = new Set([...document.querySelectorAll('#sets details[open]')].map(d => d.dataset.id));
-  $('sets').replaceChildren(...sets().map(set => {
+  $('sets').replaceChildren(...shownSets().map(set => {
     const custom = edits.custom.find(s => s.id === set.id);
     const editorHost = el('div');
     const edit = () => editorHost.replaceChildren(slotEditor(set, slots => {
@@ -203,6 +206,7 @@ $('file').onchange = async e => {
   e.target.value = '';
 };
 $('protected').onchange = e => { edits.includeProtected = e.target.checked; changed(); };
+$('unlockedOnly').onchange = e => { edits.unlockedOnly = e.target.checked; changed(); };
 $('add').onclick = () => {
   const name = window.prompt('Name of the new set');
   if (!name) return;
