@@ -2,6 +2,7 @@
 
 Reads an Antimatter Dimensions save and marks each inventory glyph keep, sacrifice or your call.
 It never changes the save, and the save never leaves your browser.
+It reads web exports and mobile (Apple) exports.
 
 ## Use
 
@@ -14,6 +15,6 @@ Open `dist/glyph-advisor.html` (or publish it on GitHub Pages), then paste your 
     npm test
 
 The built-in sets come from community guides (`docs/set-sources.md`) and are not checked against a save.
-To check against your own, put an export in `test/fixtures/real.txt` and run the tests.
+To check against your own, put an export (`.txt`) in `test/fixtures/` and run the tests.
 
 Effect formulas are from the game source (MIT, `LICENSE-GAME`).

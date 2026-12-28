@@ -13,8 +13,8 @@ export function goalWarnings(state, after) {
   if (after === inventory.length) return [];
   const companions = [...inventory, ...equipped].filter(g => g.type === 'companion').length;
   const total = after + equipped.length - companions;
-  const has19 = (((player.reality?.upgradeBits ?? 0) | (player.reality?.upgReqs ?? 0)) & (1 << 19)) !== 0;
-  const has152 = ((player.achievementBits?.[14] ?? 0) & 2) !== 0;
+  const has19 = state.flags.sacrificeUnlocked || ((player.reality?.upgReqs ?? 0) & (1 << 19)) !== 0;
+  const has152 = (((player.achievementBits ?? player.achievements)?.[14] ?? 0) & 2) !== 0;
   return [
     !has19 && total < 30
       && `The upgrade that unlocks sacrifice needs 30 glyphs at once; after removing you would have ${total}.`,

@@ -11,6 +11,7 @@ const MARKS = { keep: 'K', sacrifice: 'S', yourCall: '?', unknown: '!' };
 const WORDS = { keep: 'Keep', sacrifice: 'Sacrifice', yourCall: 'Your call', unknown: 'No verdict' };
 
 const $ = id => document.getElementById(id);
+const WEB_HOW = $('how').textContent;
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children.flat().filter(c => c !== null && c !== undefined));
@@ -70,6 +71,8 @@ function describe(glyph, heading) {
   return el('div', {},
     el('h3', {}, heading),
     el('p', {}, `${glyph.type}, level ${glyph.level}, rarity ${rarity(glyph).toFixed(1)}%`),
+    state.inventory.includes(glyph)
+      ? el('p', {}, `Row ${Math.floor(glyph.idx / 10) + 1}, column ${glyph.idx % 10 + 1}`) : null,
     el('ul', {}, lines.map(line => el('li', {}, line))));
 }
 
@@ -101,6 +104,8 @@ function renderResults() {
     ...goalWarnings(state, result.after),
   ].filter(Boolean).map(text => el('p', { className: 'warn' }, text)));
   $('summary').textContent = `120 slots: ${result.before} used → ${result.after} after`;
+  $('how').textContent = state.mobile
+    ? 'This is a mobile save. Sacrifice glyphs in the app, then export again to verify.' : WEB_HOW;
   $('protected').checked = edits.includeProtected;
   const bySlot = new Map(state.inventory.map(g => [g.idx, g]));
   $('grid').replaceChildren(...Array.from({ length: 120 }, (_, i) => {

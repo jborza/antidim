@@ -4,7 +4,7 @@ const BUBBA = "https://antimatter-dimensions.fandom.com/wiki/BubbaCow's_Antimatt
 const bits = (value, n) => ((value ?? 0) & (1 << n)) !== 0;
 const unlock = (label, test) => ({ label, test: state => test(state.player ?? {}) });
 export const UNLOCKS = {
-  teresa: unlock('Teresa', p => bits(p.achievementBits?.[13], 6)),
+  teresa: unlock('Teresa', p => bits((p.achievementBits ?? p.achievements)?.[13], 6)),
   effarig: unlock('Effarig', p => bits(p.celestials?.teresa?.unlockBits, 3)),
   nameless: unlock('The Nameless Ones', p => bits(p.celestials?.effarig?.unlockBits, 5)),
   v: unlock('V', p => bits(p.celestials?.v?.unlockBits, 0)),

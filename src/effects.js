@@ -67,8 +67,9 @@ const byType = type => EFFECTS.filter(e => e.type === type);
 export const effectIdsFor = type => byType(type).map(e => e.id);
 export const effectsOf = glyph => byType(glyph.type)
   .filter(e => glyph.effects & (1 << e.bit)).map(({ id, label, bit }) => ({ id, label, bit }));
-export const isKnown = glyph => TYPES.includes(glyph.type) && Number.isInteger(glyph.effects)
-  && (glyph.effects & ~byType(glyph.type).reduce((mask, e) => mask | (1 << e.bit), 0)) === 0;
+// BigInt because ordinary bit operators silently drop bits 32 and up.
+export const isKnown = glyph => TYPES.includes(glyph.type) && Number.isSafeInteger(glyph.effects) && glyph.effects >= 0
+  && (BigInt(glyph.effects) & ~BigInt(byType(glyph.type).reduce((mask, e) => mask | (1 << e.bit), 0))) === 0n;
 export const rarity = glyph => (glyph.strength - 1) * 100 / 2.5;
 
 export function describeEffect(id, glyph, state) {
