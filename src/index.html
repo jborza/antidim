@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Glyph sacrifice advisor</title>
+<!--
+Glyph effect formulas are ported from the Antimatter Dimensions source code:
+/*LICENSE*/
+-->
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<h1>Glyph sacrifice advisor</h1>
+<p>Export your save in Antimatter Dimensions and paste it here. It is read in this page only and sent nowhere.</p>
+<textarea id="paste" rows="3" aria-label="Pasted save" placeholder="Paste save"></textarea>
+<div class="row">
+  <button id="load">Read pasted save</button>
+  <label>or open a file <input type="file" id="file"></label>
+</div>
+<p id="error" class="warn" role="alert"></p>
+<main id="results" hidden>
+  <div id="warnings"></div>
+  <h2 id="summary"></h2>
+  <p>Shift-click sacrifices a glyph, Ctrl+Shift-click skips confirmation. Export again after removing to verify.</p>
+  <label><input type="checkbox" id="protected"> Include protected rows</label>
+  <div class="layout">
+    <div>
+      <div id="grid"></div>
+      <p>K keep · S sacrifice · ? your call · ! unknown</p>
+      <h3>Equipped</h3>
+      <div id="equipped"></div>
+    </div>
+    <section id="detail" aria-live="polite">Select a glyph.</section>
+  </div>
+  <h3>Situations your glyphs cannot fully cover</h3>
+  <ul id="missing"></ul>
+</main>
+<h2>Keep sets</h2>
+<p>A glyph used by an enabled set is kept. Turn off sets you do not care about to free more slots.</p>
+<div class="row">
+  <button id="add">Add set</button>
+  <button id="export">Export sets</button>
+  <label>Import sets <input type="file" id="import" accept=".json"></label>
+</div>
+<p id="setError" class="warn" role="alert"></p>
+<div id="sets"></div>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

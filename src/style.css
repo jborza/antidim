@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { max-width: 70rem; margin: 0 auto; padding: 1rem; }
+textarea { width: 100%; box-sizing: border-box; }
+.row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: .5rem 0; }
+.warn { color: #c0392b; font-weight: 600; }
+.layout { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; margin-top: .5rem; }
+#grid { display: grid; grid-template-columns: repeat(10, 3.6rem); gap: 3px; }
+#equipped { display: flex; flex-wrap: wrap; gap: 3px; }
+.cell { width: 3.6rem; height: 3.6rem; padding: 0; line-height: 1.15; font-size: .8rem; border: 3px solid #8886; border-radius: 6px; }
+.keep { border-color: #2e9e5b; }
+.sacrifice { border-color: #d35400; border-style: dashed; }
+.yourCall { border-color: #b59b00; border-style: double; border-width: 5px; }
+.unknown { border-color: #c0392b; border-style: dotted; }
+.selected { outline: 3px solid Highlight; }
+#detail { flex: 1; min-width: 18rem; }
+.compare { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+details { border-bottom: 1px solid #8884; padding: .3rem 0; }
+.slot { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; margin: .5rem 0; }
+.slot input { width: 3.5rem; }
