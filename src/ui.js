@@ -3,7 +3,7 @@ import { decodeSave, readState } from './save.js';
 import { UNLOCKS } from './builtin-sets.js';
 import { mergeSets } from './sets.js';
 import { loadEdits, saveEdits, exportEdits, importEdits } from './store.js';
-import { judge } from './verdicts.js';
+import { judge, compareHeading, goalWarnings } from './verdicts.js';
 
 const SYMBOLS = { power: 'Ω', infinity: '∞', replication: 'Ξ', time: 'Δ', dilation: 'Ψ', effarig: 'Ϙ',
   reality: 'Ϟ', cursed: '⸸', companion: '♥' };
@@ -56,7 +56,11 @@ function cell(glyph, verdict) {
   const name = `${glyph.type} level ${glyph.level}${verdict ? `, ${WORDS[verdict]}` : ''}`;
   return el('button', {
     className: `cell ${verdict ?? ''} ${selected === glyph ? 'selected' : ''}`, title: name, ariaLabel: name,
-    onclick: () => { selected = glyph; renderResults(); },
+    onclick: () => {
+      selected = glyph;
+      renderResults();
+      document.querySelector('.cell.selected')?.focus();
+    },
   }, `${SYMBOLS[glyph.type] ?? '?'} ${verdict ? MARKS[verdict] : unknown ? '!' : ''}`, el('br'), String(glyph.level));
 }
 
@@ -78,7 +82,7 @@ function renderDetail() {
     el('h2', {}, verdict ? WORDS[verdict.verdict] : 'Equipped'),
     el('p', {}, verdict ? verdict.reason : 'Equipped glyphs are never listed for sacrifice.'),
     el('div', { className: 'compare' }, describe(selected, 'Selected glyph'),
-      better ? describe(better, 'Closest better glyph') : null));
+      better ? describe(better, compareHeading(verdict.verdict)) : null));
 }
 
 function renderResults() {
@@ -93,7 +97,8 @@ function renderResults() {
     !state.flags.sacrificeUnlocked && 'Sacrifice is not unlocked: removing a glyph deletes it with no bonus.',
     state.flags.alchemyUnlocked
       && 'Glyph alchemy is unlocked: removing may refine instead, depending on your in-game setting.',
-    unknown && `${unknown} glyph(s) have an unknown type or effect and get no verdict.`,
+    unknown && `${unknown} glyph(s) have an unknown type or effect, or a shared id, and get no verdict.`,
+    ...goalWarnings(state, result.after),
   ].filter(Boolean).map(text => el('p', { className: 'warn' }, text)));
   $('summary').textContent = `120 slots: ${result.before} used → ${result.after} after`;
   $('protected').checked = edits.includeProtected;

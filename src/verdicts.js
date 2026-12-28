@@ -1,8 +1,26 @@
 import { effectsOf, isKnown } from './effects.js';
 
-const isCustom = g => g.symbol !== undefined || g.color !== undefined;
+const isCustom = g => g.symbol !== undefined || g.color !== undefined || g.cosmetic !== undefined;
 const covers = (b, a) => b.type === a.type && (b.effects & a.effects) === a.effects
   && b.level >= a.level && b.strength >= a.strength;
+
+export const compareHeading = verdict => (verdict === 'sacrifice'
+  ? 'Closest better glyph' : 'Higher-level glyph (not better in every way)');
+
+// Game requirements that count glyphs at once: Reality Upgrade 19 and achievement 152.
+export function goalWarnings(state, after) {
+  const { player, inventory, equipped } = state;
+  const companions = [...inventory, ...equipped].filter(g => g.type === 'companion').length;
+  const total = after + equipped.length - companions;
+  const has19 = (((player.reality?.upgradeBits ?? 0) | (player.reality?.upgReqs ?? 0)) & (1 << 19)) !== 0;
+  const has152 = ((player.achievementBits?.[14] ?? 0) & 2) !== 0;
+  return [
+    !has19 && total < 30
+      && `The upgrade that unlocks sacrifice needs 30 glyphs at once; after removing you would have ${total}.`,
+    !has152 && after < 100
+      && `An achievement needs 100 glyphs in the inventory; after removing you would have ${after}.`,
+  ].filter(Boolean);
+}
 
 // Fill every slot unit with a different glyph; earlier choices move aside when that frees a place.
 function fillSet(slots, glyphs) {
@@ -13,6 +31,12 @@ function fillSet(slots, glyphs) {
       .map(g => [g, slot.preferred.filter(id => has(g).includes(id)).length])
       .sort(([a, pa], [b, pb]) => pb - pa || b.level - a.level || b.strength - a.strength)
       .map(([g]) => g);
+  }).map((glyphs, unit) => {
+    // A preset slot means one particular glyph: take the nearest one at least as good as it first.
+    const { minLevel, minStrength } = units[unit];
+    if (minLevel === undefined) return glyphs;
+    const meets = g => g.level >= minLevel && g.strength >= minStrength;
+    return [...glyphs.filter(meets).reverse(), ...glyphs.filter(g => !meets(g))];
   });
   const owner = new Map();
   const place = (unit, seen) => {
@@ -32,7 +56,10 @@ function fillSet(slots, glyphs) {
 export function judge(state, sets, { includeProtected = false } = {}) {
   const enabled = sets.filter(s => s.enabled);
   const { inventory, equipped } = state;
-  const known = [...equipped, ...inventory].filter(isKnown);
+  const ids = [...equipped, ...inventory].map(g => g.id);
+  const clashes = g => g.id === undefined || ids.indexOf(g.id) !== ids.lastIndexOf(g.id);
+  const usable = g => isKnown(g) && !clashes(g);
+  const known = [...equipped, ...inventory].filter(usable);
   const usedBy = new Map();
   const missing = [];
   for (const set of enabled) {
@@ -50,6 +77,7 @@ export function judge(state, sets, { includeProtected = false } = {}) {
   const undecided = [];
   for (const g of inventory) {
     if (!isKnown(g)) mark(g, 'unknown', 'Unknown glyph type or effect: no verdict.');
+    else if (clashes(g)) mark(g, 'unknown', 'Shares its id with another glyph: no verdict.');
     else if (usedBy.has(g)) mark(g, 'keep', `Used by: ${usedBy.get(g).join(', ')}.`);
     else if (g.type === 'companion') mark(g, 'keep', 'Companion glyph.');
     else if (!includeProtected && g.idx < 10 * state.protectedRows) mark(g, 'keep', 'In a protected row.');
@@ -58,7 +86,7 @@ export function judge(state, sets, { includeProtected = false } = {}) {
     else undecided.push(g);
   }
 
-  const pool = [...equipped.filter(isKnown), ...[...results].filter(([, v]) => v.verdict === 'keep').map(([g]) => g)]
+  const pool = [...equipped.filter(usable), ...[...results].filter(([, v]) => v.verdict === 'keep').map(([g]) => g)]
     .filter(g => g.type !== 'cursed' && !isCustom(g));
   undecided.sort((a, b) => b.level - a.level || b.strength - a.strength
     || effectsOf(b).length - effectsOf(a).length || a.idx - b.idx);

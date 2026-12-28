@@ -35,7 +35,8 @@ test('unlocks are read from the save', () => {
 });
 test('preset becomes a set', () => {
   const [s] = presetSets(readState(makePlayer({ sets: [{ name: 'RM', glyphs: [glyph({ effects: 3 })] }] })));
-  assert.deepEqual(s.slots[0], { type: 'time', count: 1, required: ['timepow', 'timespeed'], preferred: [] });
+  assert.deepEqual(s.slots[0], { type: 'time', count: 1, required: ['timepow', 'timespeed'], preferred: [],
+    minLevel: 100, minStrength: 1.5 });
 });
 test('merge applies disabled and overrides without touching the built-ins', () => {
   const [first, second] = BUILTIN_SETS;
