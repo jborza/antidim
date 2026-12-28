@@ -1,9 +1,10 @@
 // Formulas ported from the game (MIT, see LICENSE-GAME): glyph-effects.js and GlyphAlteration in ra.js.
 export const TYPES = ['power', 'infinity', 'replication', 'time', 'dilation', 'effarig', 'reality', 'cursed', 'companion'];
 
-const fix = (x, p) => (Math.abs(x) < 1000 ? x.toFixed(p) : x.toExponential(2).replace('+', ''));
+let exact = false; // set while effectScore reads the unrounded number
+const fix = (x, p) => (exact ? x : Math.abs(x) < 1000 ? x.toFixed(p) : x.toExponential(2).replace('+', ''));
 // For values too large for a double: takes log10 of the value.
-const fromLog = l => (l < 3 ? (10 ** l).toFixed(2)
+const fromLog = l => (exact ? l : l < 3 ? (10 ** l).toFixed(2)
   : `${(10 ** (l - Math.floor(l))).toFixed(2)}e${Math.floor(l)}`);
 const lg = Math.log10;
 
@@ -72,10 +73,24 @@ export const isKnown = glyph => TYPES.includes(glyph.type) && Number.isSafeInteg
   && (BigInt(glyph.effects) & ~BigInt(byType(glyph.type).reduce((mask, e) => mask | (1 << e.bit), 0))) === 0n;
 export const rarity = glyph => (glyph.strength - 1) * 100 / 2.5;
 
-export function describeEffect(id, glyph, state) {
+function context(id, glyph, state) {
   const e = EFFECTS.find(x => x.type === glyph.type && x.id === id);
   const sac = state.flags?.alteredUnlocked ? state.sac?.[glyph.type] ?? 0 : 0;
   const alteration = { emp: sac >= 1e43, boost: lg(Math.max(Math.min(sac, 1e100) / 1e60, 1)) / 2 };
+  return { e, sac, alteration };
+}
+
+// A number that only compares glyphs on the same effect: bigger is better. NaN (not comparable) never covers.
+export function effectScore(id, glyph, state) {
+  const { e, alteration } = context(id, glyph, state);
+  exact = true;
+  const value = Number(e.value(glyph.level, glyph.strength, alteration));
+  exact = false;
+  return id === 'dilationgalaxyThreshold' ? -value : value;
+}
+
+export function describeEffect(id, glyph, state) {
+  const { e, sac, alteration } = context(id, glyph, state);
   const { level: l, strength: s } = glyph;
   const main = e.text.replace('{}', e.value(l, s, alteration));
   return e.addedText && sac >= 1e36 ? main + e.addedText.replace('{}', e.secondary(l, s)) : main;

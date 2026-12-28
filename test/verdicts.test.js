@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { judge } from '../src/verdicts.js';
+import { effectsOf, effectScore } from '../src/effects.js';
 import { glyph } from './helpers.js';
 
 const G = (id, over = {}) => glyph({ id, ...over });
@@ -17,8 +18,18 @@ test('dominated glyph is sacrificed, the better one kept', () => {
   const v = run([G(1, { level: 600 }), G(2, { level: 130 })]);
   assert.deepEqual([v[1], v[2]], ['keep', 'sacrifice']);
 });
-test('higher rarity, lower level is your call', () =>
-  assert.equal(run([G(1, { level: 600, strength: 1.5 }), G(2, { level: 130, strength: 2 })])[2], 'yourCall'));
+test('higher level wins when every effect number is bigger, despite lower rarity', () =>
+  assert.equal(run([G(1, { level: 600, strength: 1.5 }), G(2, { level: 130, strength: 2 })])[2], 'sacrifice'));
+test('each glyph stronger on a different effect is your call', () =>
+  assert.equal(run([G(1, { level: 200, strength: 1.5, effects: 9 }), G(2, { level: 130, strength: 2.1, effects: 9 })])[2], 'yourCall'));
+test('a lower level, much rarer glyph can make a higher level one spare', () => {
+  const v = run([G(1, { level: 200, strength: 1.1 }), G(2, { level: 190, strength: 3.4 })]);
+  assert.deepEqual([v[1], v[2]], ['sacrifice', 'keep']);
+});
+test('one better copy is enough even when a set uses several', () => {
+  const v = run([G(1, { level: 600 }), G(2, { level: 500 }), G(3, { level: 130 }), G(4, { level: 120 })], [timeSet(2)]);
+  assert.deepEqual([v[3], v[4]], ['sacrifice', 'sacrifice']);
+});
 test('unique effect is not sacrificed', () =>
   assert.equal(run([G(1, { level: 600, effects: 0b1 }), G(2, { level: 130, effects: 0b11 })])[2], 'yourCall'));
 test('set needing two time glyphs keeps two', () => {
@@ -71,7 +82,7 @@ test('random inventories never lose coverage', () => {
   const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
   const sets = [set('a', slot(2, ['timepow']), slot(1, [], 'power')), set('b', slot(1, ['timespeed']), slot(1, ['timeEP']))];
   const covers = (b, a) => b.type === a.type && (b.effects & a.effects) === a.effects
-    && b.level >= a.level && b.strength >= a.strength;
+    && effectsOf(a).every(e => effectScore(e.id, b, {}) >= effectScore(e.id, a, {}));
   for (let round = 0; round < 500; round++) {
     const make = i => {
       const type = ['time', 'power'][rnd(2)];
@@ -85,8 +96,7 @@ test('random inventories never lose coverage', () => {
     const kept = [...equipped, ...inventory.filter(g => r.verdicts.get(g.id).verdict === 'keep')];
     for (const g of inventory) {
       if (r.verdicts.get(g.id).verdict !== 'sacrifice') continue;
-      const need = g.type === 'time' ? 2 : 1;
-      assert.ok(kept.filter(b => covers(b, g)).length >= need, `round ${round} glyph ${g.id}`);
+      assert.ok(kept.some(b => covers(b, g)), `round ${round} glyph ${g.id}`);
     }
     const remaining = inventory.filter(g => r.verdicts.get(g.id).verdict !== 'sacrifice');
     assert.deepEqual(judge({ ...state, inventory: remaining }, sets).missing, r.missing, `round ${round}`);

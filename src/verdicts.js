@@ -1,8 +1,6 @@
-import { effectsOf, isKnown } from './effects.js';
+import { effectsOf, effectScore, isKnown } from './effects.js';
 
 const isCustom = g => g.symbol !== undefined || g.color !== undefined || g.cosmetic !== undefined;
-const covers = (b, a) => b.type === a.type && (b.effects & a.effects) === a.effects
-  && b.level >= a.level && b.strength >= a.strength;
 
 export const compareHeading = verdict => (verdict === 'sacrifice'
   ? 'Closest better glyph' : 'Higher-level glyph (not better in every way)');
@@ -70,9 +68,9 @@ export function judge(state, sets, { includeProtected = false } = {}) {
       missing.push({ setId: set.id, type, count: unfilled.filter(s => s.type === type).length });
     }
   }
-  const need = type => Math.max(1, ...enabled.map(s =>
-    s.slots.reduce((n, slot) => n + (slot.type === type ? slot.count : 0), 0)));
-
+  // b makes a spare: same type, every effect of a, and at least as big a number on each.
+  const covers = (b, a) => b.type === a.type && (b.effects & a.effects) === a.effects
+    && effectsOf(a).every(e => effectScore(e.id, b, state) >= effectScore(e.id, a, state));
   const results = new Map();
   const mark = (g, verdict, reason, betterId = null) => results.set(g, { verdict, reason, betterId });
   const undecided = [];
@@ -89,22 +87,30 @@ export function judge(state, sets, { includeProtected = false } = {}) {
 
   const pool = [...equipped.filter(usable), ...[...results].filter(([, v]) => v.verdict === 'keep').map(([g]) => g)]
     .filter(g => g.type !== 'cursed' && !isCustom(g));
-  undecided.sort((a, b) => b.level - a.level || b.strength - a.strength
-    || effectsOf(b).length - effectsOf(a).length || a.idx - b.idx);
+  // Weakest first, so of identical copies the one in the lowest slot survives.
+  undecided.sort((a, b) => a.level - b.level || a.strength - b.strength
+    || effectsOf(a).length - effectsOf(b).length || b.idx - a.idx);
+  const spare = new Set();
   for (const a of undecided) {
-    const closeness = (x, y) => x.level - y.level || x.strength - y.strength;
-    const better = pool.filter(b => covers(b, a)).sort(closeness);
-    const count = need(a.type);
-    if (better.length >= count) {
-      mark(a, 'sacrifice', `${count} better or equal ${a.type} glyph(s) stay.`, better[0].id);
-      for (const b of better.filter(b => results.get(b)?.verdict === 'yourCall').slice(0, count)) {
-        mark(b, 'keep', 'The copy to keep: it makes weaker glyphs spare.');
-      }
-    } else {
-      const higher = pool.filter(b => b.type === a.type && b.level > a.level).sort((x, y) => y.level - x.level)[0];
-      mark(a, 'yourCall', 'Not enough kept glyphs of this type are at least as good in every way.', higher?.id ?? null);
-      pool.push(a);
+    if ([...pool, ...undecided].some(b => b !== a && !spare.has(b) && covers(b, a))) spare.add(a);
+  }
+  // Point each spare glyph at a survivor; "covers" is transitive, so one always exists.
+  const survivors = [...pool, ...undecided.filter(g => !spare.has(g))];
+  const closest = (x, y) => x.level - y.level || x.strength - y.strength;
+  const needed = new Set();
+  for (const a of spare) {
+    const better = survivors.filter(b => covers(b, a)).sort(closest)[0];
+    needed.add(better);
+    mark(a, 'sacrifice', 'A glyph you keep is at least as strong on every effect.', better.id);
+  }
+  for (const a of undecided.filter(g => !spare.has(g))) {
+    if (needed.has(a)) {
+      mark(a, 'keep', 'The copy to keep: it makes weaker glyphs spare.');
+      continue;
     }
+    const higher = survivors.filter(b => b !== a && b.type === a.type && b.level > a.level)
+      .sort((x, y) => y.level - x.level)[0];
+    mark(a, 'yourCall', 'No kept glyph matches it on every effect.', higher?.id ?? null);
   }
 
   const verdicts = new Map(inventory.map(g => [g.id, results.get(g)]));

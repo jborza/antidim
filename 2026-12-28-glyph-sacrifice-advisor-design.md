@@ -89,3 +89,9 @@ Code structure, visual style, set file format, and how set effects are ranked wh
 
 ## Open
 No save has been provided yet. Formats above come from source code and are untested against a real save.
+
+## Amendment 2026-12-28 (after the first real save)
+Keep rules 5 and 6 freed almost nothing (2 of 89), and the player wants to reduce the count.
+- A glyph is spare when **one** kept glyph of its type has all its effects and an effect number at least as big on each.
+  This replaces "level >= and rarity >=" and "as many better ones as the largest set uses": sets already reserve their own glyphs (rule 4).
+- The effect numbers come from the web game's formulas. They are not yet confirmed against the mobile app.

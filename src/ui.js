@@ -103,7 +103,10 @@ function renderResults() {
     unknown && `${unknown} glyph(s) have an unknown type or effect, or a shared id, and get no verdict.`,
     ...goalWarnings(state, result.after),
   ].filter(Boolean).map(text => el('p', { className: 'warn' }, text)));
+  const count = kind => [...result.verdicts.values()].filter(v => v.verdict === kind).length;
   $('summary').textContent = `120 slots: ${result.before} used → ${result.after} after`;
+  $('counts').textContent = `${count('keep')} keep (green) · ${count('sacrifice')} sacrifice (orange) · `
+    + `${count('yourCall')} your call (yellow). Removing the yellow ones too would leave ${result.after - count('yourCall')}.`;
   $('how').textContent = state.mobile
     ? 'This is a mobile save. Sacrifice glyphs in the app, then export again to verify.' : WEB_HOW;
   $('protected').checked = edits.includeProtected;
