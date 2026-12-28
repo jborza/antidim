@@ -3,7 +3,7 @@ import { decodeSave, readState } from './save.js';
 import { UNLOCKS } from './builtin-sets.js';
 import { mergeSets, availableSets } from './sets.js';
 import { loadEdits, saveEdits, exportEdits, importEdits } from './store.js';
-import { judge, compareHeading, goalWarnings } from './verdicts.js';
+import { judge, recommend, compareHeading, goalWarnings } from './verdicts.js';
 
 // Reality is Y because R is Replication, as in the community guides.
 const SYMBOLS = { power: 'P', infinity: 'I', replication: 'R', time: 'T', dilation: 'D', effarig: 'E',
@@ -26,6 +26,8 @@ const edits = loadEdits(storage);
 let state = null;
 let result = null;
 let selected = null;
+let situation = '';
+let picked = new Set();
 
 const blank = () => readState({});
 const sets = () => mergeSets(state ?? blank(), edits);
@@ -58,13 +60,13 @@ function cell(glyph, verdict) {
   const unknown = !isKnown(glyph);
   const name = `${glyph.type} level ${glyph.level}${verdict ? `, ${WORDS[verdict]}` : ''}`;
   return el('button', {
-    className: `cell ${verdict ?? ''} ${selected === glyph ? 'selected' : ''}`, title: name, ariaLabel: name,
+    className: `cell ${verdict ?? ''} ${selected === glyph ? 'selected' : ''} ${picked.has(glyph) ? 'pick' : ''}`, title: name, ariaLabel: name,
     onclick: () => {
       selected = glyph;
       renderResults();
       document.querySelector('.cell.selected')?.focus();
     },
-  }, `${SYMBOLS[glyph.type] ?? '?'}${unknown ? ' !' : ''}`, el('br'), String(glyph.level));
+  }, el('b', {}, `${SYMBOLS[glyph.type] ?? '?'}${unknown ? ' !' : ''}`), el('small', {}, String(glyph.level)));
 }
 
 function describe(glyph, heading) {
@@ -79,15 +81,37 @@ function describe(glyph, heading) {
 }
 
 function renderDetail() {
+  $('detail').classList.toggle('open', Boolean(selected)); // on phones an open panel sits at the bottom of the screen
   if (!selected) return $('detail').replaceChildren('Select a glyph.');
   const verdict = state.inventory.includes(selected) ? result.verdicts.get(selected.id) : null;
   const better = verdict?.betterId != null
     && [...state.inventory, ...state.equipped].find(g => g.id === verdict.betterId);
   $('detail').replaceChildren(
+    el('button', { className: 'close', ariaLabel: 'Close glyph details', onclick: () => { selected = null; renderResults(); } }, '✕'),
     el('h2', {}, verdict ? WORDS[verdict.verdict] : 'Equipped'),
     el('p', {}, verdict ? verdict.reason : 'Equipped glyphs are never listed for sacrifice.'),
     el('div', { className: 'compare' }, describe(selected, 'Selected glyph'),
       better ? describe(better, compareHeading(verdict.verdict)) : null));
+}
+
+function renderRecommendation() {
+  const list = shownSets();
+  const set = list.find(s => s.id === situation);
+  $('situation').replaceChildren(el('option', { value: '' }, 'Choose a situation…'), ...list.map(s =>
+    el('option', { value: s.id, selected: s === set }, locked(s) ? `${s.name} (not unlocked yet)` : s.name)));
+  const found = set ? recommend(set, state) : { picks: [], missing: [] };
+  picked = new Set(found.picks);
+  const where = g => (state.equipped.includes(g) ? 'Equipped now'
+    : `Row ${Math.floor(g.idx / 10) + 1}, column ${g.idx % 10 + 1}`);
+  $('recommendation').replaceChildren(...(set ? [
+    el('p', { className: 'muted small' }, `${set.note} `,
+      set.url ? el('a', { href: set.url, target: '_blank', rel: 'noreferrer' }, 'Source') : null),
+    el('div', { className: 'picks' }, found.picks.map(g => el('div', { className: 'pickcard' },
+      el('strong', {}, `${g.type}, level ${g.level}`),
+      el('div', { className: 'muted small' }, `${where(g)} · rarity ${rarity(g).toFixed(1)}%`),
+      el('ul', {}, effectsOf(g).map(e => el('li', {}, describeEffect(e.id, g, state))))))),
+    ...found.missing.map(m => el('p', { className: 'warn' }, `You are missing ${m.count} ${m.type} glyph(s).`)),
+  ] : []));
 }
 
 function renderResults() {
@@ -107,12 +131,15 @@ function renderResults() {
   ].filter(Boolean).map(text => el('p', { className: 'warn' }, text)));
   const count = kind => [...result.verdicts.values()].filter(v => v.verdict === kind).length;
   $('summary').textContent = `120 slots: ${result.before} used → ${result.after} after`;
-  $('counts').textContent = `${count('keep')} keep (green) · ${count('sacrifice')} sacrifice (orange) · `
-    + `${count('yourCall')} your call (yellow). Removing the yellow ones too would leave ${result.after - count('yourCall')}.`;
+  const chip = (kind, text) => el('span', { className: `chip ${kind}` }, `${count(kind)} ${text}`);
+  $('counts').replaceChildren(
+    chip('keep', 'keep'), chip('sacrifice', 'sacrifice'), chip('yourCall', 'your call'),
+    el('span', { className: 'muted small' }, `Without the yellow ones too: ${result.after - count('yourCall')}`));
   $('how').textContent = state.mobile
     ? 'This is a mobile save. Sacrifice glyphs in the app, then export again to verify.' : WEB_HOW;
   $('protected').checked = edits.includeProtected;
   $('unlockedOnly').checked = edits.unlockedOnly;
+  renderRecommendation();
   const bySlot = new Map(state.inventory.map(g => [g.idx, g]));
   $('grid').replaceChildren(...Array.from({ length: 120 }, (_, i) => {
     const glyph = bySlot.get(i);
@@ -207,6 +234,7 @@ $('file').onchange = async e => {
 };
 $('protected').onchange = e => { edits.includeProtected = e.target.checked; changed(); };
 $('unlockedOnly').onchange = e => { edits.unlockedOnly = e.target.checked; changed(); };
+$('situation').onchange = e => { situation = e.target.value; renderResults(); };
 $('add').onclick = () => {
   const name = window.prompt('Name of the new set');
   if (!name) return;

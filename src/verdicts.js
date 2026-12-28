@@ -22,13 +22,21 @@ export function goalWarnings(state, after) {
 }
 
 // Fill every slot unit with a different glyph; earlier choices move aside when that frees a place.
-function fillSet(slots, glyphs) {
+function fillSet(slots, glyphs, state) {
   const units = slots.flatMap(s => Array(s.count).fill(s));
   const ranked = units.map(slot => {
     const has = g => effectsOf(g).map(e => e.id);
-    return glyphs.filter(g => g.type === slot.type && slot.required.every(id => has(g).includes(id)))
-      .map(g => [g, slot.preferred.filter(id => has(g).includes(id)).length])
-      .sort(([a, pa], [b, pb]) => pb - pa || b.level - a.level || b.strength - a.strength)
+    const fits = glyphs.filter(g => g.type === slot.type && slot.required.every(id => has(g).includes(id)));
+    // Each wanted effect is worth up to 1: its number against what your highest level and rarity would give.
+    const top = { type: slot.type, level: Math.max(...fits.map(g => g.level)), strength: Math.max(...fits.map(g => g.strength)) };
+    const score = (g, id) => (has(g).includes(id) ? effectScore(id, g, state) : null);
+    const best = slot.preferred.map(id => effectScore(id, top, state));
+    const worth = g => slot.preferred.reduce((sum, id, i) => {
+      const v = score(g, id);
+      return v === null ? sum : sum + (best[i] > 0 ? v / best[i] : best[i] / v || 1);
+    }, 0);
+    return fits.map(g => [g, worth(g)])
+      .sort(([a, wa], [b, wb]) => wb - wa || b.level - a.level || b.strength - a.strength)
       .map(([g]) => g);
   }).map((glyphs, unit) => {
     // A preset slot means one particular glyph: take the nearest one at least as good as it first.
@@ -52,6 +60,22 @@ function fillSet(slots, glyphs) {
   return { chosen: [...owner.keys()], unfilled };
 }
 
+// Glyphs that can be trusted: known effects and an id of their own.
+function usableGlyphs({ inventory, equipped }) {
+  const all = [...equipped, ...inventory];
+  const ids = all.map(g => g.id);
+  return all.filter(g => isKnown(g) && g.id !== undefined && ids.indexOf(g.id) === ids.lastIndexOf(g.id));
+}
+
+const unfilledByType = unfilled => [...new Set(unfilled.map(s => s.type))]
+  .map(type => ({ type, count: unfilled.filter(s => s.type === type).length }));
+
+// The glyphs to equip for one situation: strongest wanted effects first, then level, then rarity.
+export function recommend(set, state) {
+  const { chosen, unfilled } = fillSet(set.slots, usableGlyphs(state), state);
+  return { picks: chosen.sort((a, b) => a.type.localeCompare(b.type) || b.level - a.level), missing: unfilledByType(unfilled) };
+}
+
 export function judge(state, sets, { includeProtected = false } = {}) {
   const enabled = sets.filter(s => s.enabled);
   const { inventory, equipped } = state;
@@ -62,11 +86,9 @@ export function judge(state, sets, { includeProtected = false } = {}) {
   const usedBy = new Map();
   const missing = [];
   for (const set of enabled) {
-    const { chosen, unfilled } = fillSet(set.slots, known);
+    const { chosen, unfilled } = fillSet(set.slots, known, state);
     for (const g of chosen) usedBy.set(g, [...(usedBy.get(g) ?? []), set.name]);
-    for (const type of new Set(unfilled.map(s => s.type))) {
-      missing.push({ setId: set.id, type, count: unfilled.filter(s => s.type === type).length });
-    }
+    for (const gap of unfilledByType(unfilled)) missing.push({ setId: set.id, ...gap });
   }
   // b makes a spare: same type, every effect of a, and at least as big a number on each.
   const covers = (b, a) => b.type === a.type && (b.effects & a.effects) === a.effects

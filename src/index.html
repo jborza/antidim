@@ -14,43 +14,63 @@ Glyph effect formulas are ported from the Antimatter Dimensions source code:
 </style>
 </head>
 <body>
-<h1>Glyph sacrifice advisor</h1>
-<p>Export your save in Antimatter Dimensions and paste it here. It is read in this page only and sent nowhere.</p>
-<textarea id="paste" rows="3" aria-label="Pasted save" placeholder="Paste save"></textarea>
-<div class="row">
-  <button id="load">Read pasted save</button>
-  <label>or open a file <input type="file" id="file"></label>
-</div>
-<p id="error" class="warn" role="alert"></p>
+<header>
+  <h1>Glyph sacrifice advisor</h1>
+  <p class="muted">Your save is read in this page only and sent nowhere.</p>
+</header>
+<section class="card load">
+  <label class="button primary">Open save file <input type="file" id="file" class="hidden-input"></label>
+  <details>
+    <summary>or paste the text</summary>
+    <textarea id="paste" rows="3" aria-label="Pasted save" placeholder="Paste save"></textarea>
+    <button id="load">Read pasted save</button>
+  </details>
+  <p id="error" class="warn" role="alert"></p>
+</section>
 <main id="results" hidden>
   <div id="warnings"></div>
-  <h2 id="summary"></h2>
-  <p id="counts"></p>
-  <p id="how">Shift-click sacrifices a glyph, Ctrl+Shift-click skips confirmation. Export again after removing to verify.</p>
-  <p>Do not complete a Reality, sort or move glyphs between exporting and removing. Check the type and level before each removal.</p>
-  <label><input type="checkbox" id="protected"> Include protected rows</label>
-  <label><input type="checkbox" id="unlockedOnly"> Hide situations not unlocked yet</label>
+  <section class="card">
+    <label class="row">Recommend a glyph set for
+      <select id="situation"></select></label>
+    <div id="recommendation"></div>
+  </section>
   <div class="layout">
-    <div>
-      <div id="grid"></div>
-      <p>Green solid: keep · orange dashed: sacrifice · yellow double: your call · red dotted with !: unknown<br>P power · I infinity · R replication · T time · D dilation · E effarig · Y reality · C cursed · ♥ companion</p>
+    <section class="card">
+      <h2 id="summary"></h2>
+      <p id="counts" class="chips"></p>
+      <div class="row">
+        <label><input type="checkbox" id="unlockedOnly"> Hide situations not unlocked yet</label>
+        <label><input type="checkbox" id="protected"> Include protected rows</label>
+      </div>
+      <div class="scroll"><div id="grid"></div></div>
+      <p class="muted small">P power · I infinity · R replication · T time · D dilation · E effarig · Y reality · C cursed · ♥ companion</p>
       <h3>Equipped</h3>
       <div id="equipped"></div>
-    </div>
-    <section id="detail" aria-live="polite">Select a glyph.</section>
+    </section>
+    <aside class="side">
+      <section id="detail" class="card" aria-live="polite">Select a glyph.</section>
+      <section class="card small muted">
+        <p id="how">Shift-click sacrifices a glyph, Ctrl+Shift-click skips confirmation. Export again after removing to verify.</p>
+        <p>Do not complete a Reality, sort or move glyphs between exporting and removing. Check the type and level before each removal.</p>
+      </section>
+    </aside>
   </div>
-  <h3>Situations your glyphs cannot fully cover</h3>
-  <ul id="missing"></ul>
+  <details class="card">
+    <summary>Situations your glyphs cannot fully cover</summary>
+    <ul id="missing"></ul>
+  </details>
 </main>
-<h2>Keep sets</h2>
-<p>A glyph used by an enabled set is kept. Turn off sets you do not care about to free more slots.</p>
-<div class="row">
-  <button id="add">Add set</button>
-  <button id="export">Export sets</button>
-  <label>Import sets <input type="file" id="import" accept=".json"></label>
-</div>
-<p id="setError" class="warn" role="alert"></p>
-<div id="sets"></div>
+<details class="card">
+  <summary><strong>Keep sets</strong> <span class="muted">what protects a glyph</span></summary>
+  <p class="muted">A glyph used by an enabled set is kept. Turn off sets you do not care about to free more slots.</p>
+  <div class="row">
+    <button id="add">Add set</button>
+    <button id="export">Export sets</button>
+    <label class="button">Import sets <input type="file" id="import" accept=".json" class="hidden-input"></label>
+  </div>
+  <p id="setError" class="warn" role="alert"></p>
+  <div id="sets"></div>
+</details>
 <script>
 /*SCRIPT*/
 </script>
