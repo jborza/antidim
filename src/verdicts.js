@@ -10,6 +10,7 @@ export const compareHeading = verdict => (verdict === 'sacrifice'
 // Game requirements that count glyphs at once: Reality Upgrade 19 and achievement 152.
 export function goalWarnings(state, after) {
   const { player, inventory, equipped } = state;
+  if (after === inventory.length) return [];
   const companions = [...inventory, ...equipped].filter(g => g.type === 'companion').length;
   const total = after + equipped.length - companions;
   const has19 = (((player.reality?.upgradeBits ?? 0) | (player.reality?.upgReqs ?? 0)) & (1 << 19)) !== 0;

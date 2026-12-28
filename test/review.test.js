@@ -59,6 +59,8 @@ test('warns when removal drops below a glyph-count requirement', () => {
   earned.player.reality.upgReqs = 1 << 19;
   assert.equal(goalWarnings(earned, 1).length, 1);
 });
+test('no count warnings when nothing would be removed', () =>
+  assert.deepEqual(goalWarnings(state([]), 0), []));
 test('the page warns that positions go stale', () => {
   assert.match(readFileSync('src/index.html', 'utf8'), /Do not complete a Reality, sort or move glyphs/);
 });
