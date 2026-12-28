@@ -25,3 +25,5 @@ test('presets without glyphs are dropped', () => {
   const s = readState(makePlayer({ sets: [{ name: '', glyphs: [] }, { name: 'RM', glyphs: [glyph()] }] }));
   assert.deepEqual(s.presets.map(p => p.name), ['RM']);
 });
+test('an empty box asks for a save instead of calling it incomplete', () =>
+  assert.rejects(decodeSave('  \n'), /Paste your save into the box first, or open a file/));

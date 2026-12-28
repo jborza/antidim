@@ -9,6 +9,7 @@ export class SaveError extends Error {}
 
 export async function decodeSave(text) {
   const t = String(text).replace(/\s/g, '');
+  if (!t) throw new SaveError('Paste your save into the box first, or open a file.');
   const [prefix, compression] = FORMATS.find(([p]) => t.startsWith(p)) ?? [];
   if (!prefix || !t.endsWith(SUFFIX)) {
     throw new SaveError('This is not a complete Antimatter Dimensions save export.');

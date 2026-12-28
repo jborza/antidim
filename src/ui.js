@@ -192,7 +192,11 @@ function renderSets() {
 $('load').onclick = () => load($('paste').value);
 $('file').onchange = async e => {
   const [file] = e.target.files;
-  if (file) await load(await file.text());
+  if (file) {
+    // Keep the text visible: the file chooser resets, and the box then shows what was read.
+    $('paste').value = await file.text();
+    await load($('paste').value);
+  }
   e.target.value = '';
 };
 $('protected').onchange = e => { edits.includeProtected = e.target.checked; changed(); };
