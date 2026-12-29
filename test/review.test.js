@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { presetSets, mergeSets } from '../src/sets.js';
-import { judge, compareHeading, goalWarnings } from '../src/verdicts.js';
+import { judge, goalWarnings } from '../src/verdicts.js';
 import { EMPTY_EDITS } from '../src/store.js';
 import { readState } from '../src/save.js';
 import { glyph, makePlayer } from './helpers.js';
@@ -42,10 +42,6 @@ test('a cosmetic look makes a glyph your call', () => {
   const s = state([]);
   s.inventory = [glyph({ id: 1, level: 600 }), glyph({ id: 2, cosmetic: 'music' })];
   assert.equal(judge(s, []).verdicts.get(2).verdict, 'yourCall');
-});
-test('a your-call comparison is not called better', () => {
-  assert.equal(compareHeading('sacrifice'), 'Closest better glyph');
-  assert.equal(compareHeading('yourCall'), 'Higher-level glyph (not better in every way)');
 });
 test('warns when removal drops below a glyph-count requirement', () => {
   const s = state([]);

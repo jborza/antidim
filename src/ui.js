@@ -3,7 +3,7 @@ import { decodeSave, readState } from './save.js';
 import { UNLOCKS } from './builtin-sets.js';
 import { mergeSets, availableSets } from './sets.js';
 import { loadEdits, saveEdits, exportEdits, importEdits } from './store.js';
-import { judge, recommend, compareHeading, goalWarnings } from './verdicts.js';
+import { judge, recommend, goalWarnings } from './verdicts.js';
 
 // Reality is Y because R is Replication, as in the community guides.
 const SYMBOLS = { power: 'P', infinity: 'I', replication: 'R', time: 'T', dilation: 'D', effarig: 'E',
@@ -91,7 +91,7 @@ function renderDetail() {
     el('h2', {}, verdict ? WORDS[verdict.verdict] : 'Equipped'),
     el('p', {}, verdict ? verdict.reason : 'Equipped glyphs are never listed for sacrifice.'),
     el('div', { className: 'compare' }, describe(selected, 'Selected glyph'),
-      better ? describe(better, compareHeading(verdict.verdict)) : null));
+      better ? describe(better, 'Closest better glyph') : null));
 }
 
 function renderRecommendation() {
@@ -134,7 +134,7 @@ function renderResults() {
   const chip = (kind, text) => el('span', { className: `chip ${kind}` }, `${count(kind)} ${text}`);
   $('counts').replaceChildren(
     chip('keep', 'keep'), chip('sacrifice', 'sacrifice'), chip('yourCall', 'your call'),
-    el('span', { className: 'muted small' }, `Without the yellow ones too: ${result.after - count('yourCall')}`));
+    count('yourCall') ? el('span', { className: 'muted small' }, `Without the yellow ones too: ${result.after - count('yourCall')}`) : '');
   $('how').textContent = state.mobile
     ? 'This is a mobile save. Sacrifice glyphs in the app, then export again to verify.' : WEB_HOW;
   $('protected').checked = edits.includeProtected;

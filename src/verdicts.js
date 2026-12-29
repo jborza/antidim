@@ -2,9 +2,6 @@ import { effectsOf, effectScore, isKnown } from './effects.js';
 
 const isCustom = g => g.symbol !== undefined || g.color !== undefined || g.cosmetic !== undefined;
 
-export const compareHeading = verdict => (verdict === 'sacrifice'
-  ? 'Closest better glyph' : 'Higher-level glyph (not better in every way)');
-
 // Game requirements that count glyphs at once: Reality Upgrade 19 and achievement 152.
 export function goalWarnings(state, after) {
   const { player, inventory, equipped } = state;
@@ -125,14 +122,10 @@ export function judge(state, sets, { includeProtected = false } = {}) {
     needed.add(better);
     mark(a, 'sacrifice', 'A glyph you keep is at least as strong on every effect.', better.id);
   }
+  // Green whether or not something is under it, so a cleanup changes no other verdict.
   for (const a of undecided.filter(g => !spare.has(g))) {
-    if (needed.has(a)) {
-      mark(a, 'keep', 'The copy to keep: it makes weaker glyphs spare.');
-      continue;
-    }
-    const higher = survivors.filter(b => b !== a && b.type === a.type && b.level > a.level)
-      .sort((x, y) => y.level - x.level)[0];
-    mark(a, 'yourCall', 'No kept glyph matches it on every effect.', higher?.id ?? null);
+    mark(a, 'keep', needed.has(a) ? 'The copy to keep: it makes weaker glyphs spare.'
+      : 'Nothing you keep matches it on every effect.');
   }
 
   const verdicts = new Map(inventory.map(g => [g.id, results.get(g)]));

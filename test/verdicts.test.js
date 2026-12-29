@@ -20,8 +20,8 @@ test('dominated glyph is sacrificed, the better one kept', () => {
 });
 test('higher level wins when every effect number is bigger, despite lower rarity', () =>
   assert.equal(run([G(1, { level: 600, strength: 1.5 }), G(2, { level: 130, strength: 2 })])[2], 'sacrifice'));
-test('each glyph stronger on a different effect is your call', () =>
-  assert.equal(run([G(1, { level: 200, strength: 1.5, effects: 9 }), G(2, { level: 130, strength: 2.1, effects: 9 })])[2], 'yourCall'));
+test('each glyph stronger on a different effect keeps both', () =>
+  assert.equal(run([G(1, { level: 200, strength: 1.5, effects: 9 }), G(2, { level: 130, strength: 2.1, effects: 9 })])[2], 'keep'));
 test('a lower level, much rarer glyph can make a higher level one spare', () => {
   const v = run([G(1, { level: 200, strength: 1.1 }), G(2, { level: 190, strength: 3.4 })]);
   assert.deepEqual([v[1], v[2]], ['sacrifice', 'keep']);
@@ -31,7 +31,13 @@ test('one better copy is enough even when a set uses several', () => {
   assert.deepEqual([v[3], v[4]], ['sacrifice', 'sacrifice']);
 });
 test('unique effect is not sacrificed', () =>
-  assert.equal(run([G(1, { level: 600, effects: 0b1 }), G(2, { level: 130, effects: 0b11 })])[2], 'yourCall'));
+  assert.equal(run([G(1, { level: 600, effects: 0b1 }), G(2, { level: 130, effects: 0b11 })])[2], 'keep'));
+test('sacrificing the orange glyphs changes no other verdict', () => {
+  const inventory = [G(1, { level: 600 }), G(2, { level: 130 })];
+  const before = run(inventory);
+  const after = run(inventory.filter(g => before[g.id] !== 'sacrifice'));
+  assert.deepEqual(after, { 1: before[1] });
+});
 test('set needing two time glyphs keeps two', () => {
   const v = run([G(1, { level: 600 }), G(2, { level: 500 }), G(3, { level: 130 })], [timeSet(2)]);
   assert.deepEqual([v[1], v[2], v[3]], ['keep', 'keep', 'sacrifice']);
